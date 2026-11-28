@@ -142,6 +142,7 @@ pytest                      # 135 tests, about 2 minutes (the ReEvo/EoH, CALM an
 | GP with 800 evaluations, the check with about 500 different formulas (90 runs) | `python experiments/run_gp_many.py --population 50 --generations 15 --out results/gp_800.csv` | ~10 min |
 | GP started from Min-Max, 500 evaluations (90 runs) | `python experiments/run_gp_many.py --population 50 --generations 9 --start minmax --out results/gp_500_minmax.csv` | ~5 min |
 | GP started from Min-Max, 800 evaluations (90 runs) | `python experiments/run_gp_many.py --population 50 --generations 15 --start minmax --out results/gp_800_minmax.csv` | ~5 min |
+| GP-51,000 started from Min-Max (90 runs, on ALICE, 32 runs at a time) | `sbatch --partition=cpu-zen4,cpu-skylake --cpus-per-task=32 --mem=32G --time=24:00:00 --job-name=gp51k-minmax --output=runs/gp51k_minmax_%j.out --wrap ".venv/bin/python experiments/run_gp_many.py --start minmax --workers 32"` | 9.7 h on cpu-zen4 |
 | GP with Min-Max also as a terminal, 500 and 800 evaluations (90 runs each) | the two commands above with `--start minmax_terminal` and `--out results/gp_500_minmax_terminal.csv` (or `gp_800_minmax_terminal.csv`) | ~5 to 8 min each |
 | LLM methods vs GP: tables and tests (`results/llm_comparison.md`) | `python experiments/compare_methods.py` | instant |
 | One run of our framework (needs Ollama with `qwen3:14b-nothink`) | `python experiments/run_framework.py run --alpha 0.5 --seed 1` (add `--seed-rule lowest` or `--off pareto,feedback` for the other versions) | not measured yet |
@@ -617,6 +618,20 @@ The design and the reason for each part are in `docs/framework_design.md`.
     difference over the alphas (-0.14%; F = 4 -0.11%, F = 16 +0.05%) and is the setting compared
     with the baselines in section 2. Two runs (tasks 206 and 250) reached the 10-hour limit on MIG
     nodes and were run again with 24 hours, taking 4.2 and 7.0 hours.
+58. GP-51,000 started from Min-Max (`results/gp_full_minmax.csv`, 30 runs per alpha) checks
+    that the comparison with GP at its full budget does not rest on GP starting from random
+    formulas. The start is the one of note 51: one individual of the initial population is `MM`.
+    No run ends with the plain `MM` formula; the best formula uses `MM` in 29, 29 and 25 of 30
+    runs at alpha 0.5, 0.3 and 0.1, and every run beats Min-Max on training and on test. Against
+    GP-51,000 from random formulas the start gives lower training totals at alpha 0.5 and 0.1
+    (exact Mann-Whitney p = 0.0005 and 0.0014) and no difference at 0.3. On test it is better at
+    0.5 (median 24,039 against 24,074, p = 0.036), equal at 0.3 (24,766 and 24,768) and worse at
+    0.1 (29,032 against 28,985, p = 0.012): at alpha 0.1 the start fits the training yards better
+    but carries over less to new yards. Our framework (500 evaluations) against it on test
+    (`results/framework_comparison.md`, section 2): worse at alpha 0.5 (+77, Holm-corrected
+    p = 0.021; with lessons F = 30 +98, p = 0.012), no significant difference at 0.3 (+32; with
+    lessons -24) and at 0.1 (+15; with lessons -12). The 90 runs took 9.7 hours on 32 cores of
+    one cpu-zen4 node.
 
 ## License
 

@@ -4,7 +4,7 @@ Run from PyCharm (green button), or: python experiments/compare_framework.py   (
 
 Same yards, scorer and statistics as experiments/compare_methods.py: two-sided exact Mann-Whitney U
 test, Holm correction over the rows of one table, A12 = the chance that a run of the first method
-beats a run of the second. Every method except the two GP-800 settings and GP-51,000 has a budget
+beats a run of the second. Every method except the two GP-800 and the two GP-51,000 settings has a budget
 of 500 evaluations (420,000 yard simulations for our framework). GP from Min-Max: one individual
 of the initial population is the Min-Max formula (README decision 51); "Min-Max also a terminal":
 random trees and mutations can pick the Min-Max score too (decision 52). GP counts an evaluation also when the
@@ -45,9 +45,10 @@ BASELINES = {"gp500": "GP-500 (pop 50)", "gp500_100": "GP-500 (pop 100)", "gp800
              "gp500_mm": "GP-500 from Min-Max", "gp800_mm": "GP-800 from Min-Max",
              "gp500_mmt": "GP-500, Min-Max also a terminal", "gp800_mmt": "GP-800, Min-Max also a terminal",
              "eoh": "EoH", "eoh-knowledge": "EoH with our knowledge", "reevo": "ReEvo", "calm": "CALM",
-             "llamea": "LLaMEA", "gp51k": "GP-51,000"}
+             "llamea": "LLaMEA", "gp51k": "GP-51,000", "gp51k_mm": "GP-51,000 from Min-Max"}
 GP_FILES = {"gp800": "gp_800.csv", "gp500_mm": "gp_500_minmax.csv", "gp800_mm": "gp_800_minmax.csv",
-            "gp500_mmt": "gp_500_minmax_terminal.csv", "gp800_mmt": "gp_800_minmax_terminal.csv"}
+            "gp500_mmt": "gp_500_minmax_terminal.csv", "gp800_mmt": "gp_800_minmax_terminal.csv",
+            "gp51k_mm": "gp_full_minmax.csv"}
 NAMES = OURS | BASELINES
 BUDGET = 420_000  # yard simulations of one run of ours
 median = statistics.median
@@ -117,7 +118,7 @@ def main() -> None:
         "",
         "Total relocations (lower is better). Test totals over the 840 Caserta yards, training totals",
         "over the 840 training yards. Ours and the LLM methods: 10 runs per alpha, Qwen3-14B with thinking",
-        "off; GP: 30 runs per alpha. Every method except the two GP-800 settings and GP-51,000 has 500",
+        "off; GP: 30 runs per alpha. Every method except the two GP-800 and the two GP-51,000 settings has 500",
         "evaluations. GP-800 gives GP about 500 different formulas, since GP also counts repeats (section 8).",
         "GP from Min-Max has the Min-Max formula as one individual of its initial population; with",
         "\"Min-Max also a terminal\", GP's random trees and mutations can pick the Min-Max score too. Min-Max",
@@ -144,7 +145,7 @@ def main() -> None:
              "test minus training"], rows)
 
     lines += ["", "## 2. Our framework against each baseline", "",
-              "Test totals; Holm-corrected over the thirteen baselines of one table."]
+              "Test totals; Holm-corrected over the fourteen baselines of one table."]
     for m in (FULL, LOWEST, NO_KNOWLEDGE, CHOSEN):
         for alpha in ALPHAS:
             if (m, alpha) in runs:
@@ -243,7 +244,7 @@ def main() -> None:
     lines += table(["GP setting", "alpha", "evaluations", "different formulas, median", "fewest", "most"],
                    [[BASELINES[m], a, fmt(float(runs[m, a][0]["evaluations"]))]
                     + [fmt(f([float(r["evaluations"]) - float(r["cache_hits"]) for r in runs[m, a]])) for f in (median, min, max)]
-                    for m in ("gp500", "gp500_100", "gp800", "gp500_mm", "gp800_mm", "gp500_mmt", "gp800_mmt", "gp51k")
+                    for m in ("gp500", "gp500_100", "gp800", "gp500_mm", "gp800_mm", "gp500_mmt", "gp800_mmt", "gp51k", "gp51k_mm")
                     for a in ALPHAS])
     lines += ["", "**GP started from Min-Max**: the best formula of a run against its start formula `MM`"]
     lines += table(["GP setting", "alpha", "runs", "ended with plain MM", "best formula uses MM",
@@ -252,7 +253,7 @@ def main() -> None:
                      str(sum(MINMAX in r["formula"].split() for r in runs[m, a])),
                      str(sum(v < minmax_train[a] for v in train[m, a])),
                      str(sum(v < minmax_test[a] for v in test[m, a]))]
-                    for m in ("gp500_mm", "gp800_mm", "gp500_mmt", "gp800_mmt") for a in ALPHAS])
+                    for m in ("gp500_mm", "gp800_mm", "gp500_mmt", "gp800_mmt", "gp51k_mm") for a in ALPHAS])
     lines += ["", "## 9. Lessons learned during the run", "",
               "README decision 57. Each F against the full framework without lessons; F is chosen on the",
               "training totals. Holm-corrected over the nine rows of a table.", "", "**Training totals**"]
